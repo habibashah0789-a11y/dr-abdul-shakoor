@@ -14,6 +14,7 @@ import {
   SpotlightCard,
 } from "@/src/components/MotionPrimitives";
 import { InteractivePortrait } from "@/src/components/InteractivePortrait";
+import { LatestUpdatesSection } from "@/src/components/LatestUpdatesSection";
 
 export default function HomePage() {
   const featuredProjects = FUNDED_PROJECTS.slice(0, 3);
@@ -341,6 +342,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Latest News & Updates */}
+      <LatestUpdatesSection />
     </div>
   );
 }
