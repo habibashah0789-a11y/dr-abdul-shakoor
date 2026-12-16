@@ -150,6 +150,7 @@ export default function PublicationsPage() {
               {filtered.map((pub) => (
                 <motion.article
                   key={pub.id}
+                  data-cursor="READ PAPER"
                   layout={!shouldReduceMotion}
                   initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}

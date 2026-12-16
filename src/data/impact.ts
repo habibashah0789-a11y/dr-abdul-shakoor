@@ -77,3 +77,48 @@ export const INNOVATION_PILLARS = [
     ],
   },
 ];
+
+export interface ConsultancyArea {
+  title: string;
+  description: string;
+}
+
+export const CONSULTANCY_SERVICES = {
+  heading: "Consultancy Services | Engineering, Sustainability & Institutional Development",
+  intro:
+    "Drawing on over 20 years of experience in engineering, higher education, research, innovation, institutional leadership, and international development, Dr. Abdul Shakoor provides technical expertise, strategic insight, and practical solutions grounded in collaboration and evidence-informed decision-making.",
+  areas: [
+    {
+      title: "Engineering & Technical Consultancy",
+      description:
+        "Mechanical Engineering, HVAC Design, Supervision, Execution, Commissioning, and Implementation.",
+    },
+    {
+      title: "Energy & Sustainability",
+      description:
+        "Energy Conservation and Efficiency, Climate Action, Green Nudges, Circular Economy, Sustainable Engineering, and Net Zero Strategies.",
+    },
+    {
+      title: "Manufacturing & Materials",
+      description:
+        "Advanced Manufacturing, Materials Characterisation, Polymer and Bio-composites, Quality Engineering, and Process Improvement.",
+    },
+    {
+      title: "TVET & Skills Development",
+      description:
+        "Training Design, Workforce Development, Capacity Building, Industry Linkages, and TVET Policy and Strategy.",
+    },
+    {
+      title: "Curriculum & Programme Development",
+      description:
+        "Curriculum Design, Outcome-Based Education (OBE), Assessment and Evaluation, and Digital Learning Solutions.",
+    },
+    {
+      title: "Institutional Development & Policy",
+      description:
+        "Institutional Review, Programme Evaluation, Accreditation Support, Quality Assurance, Research and Innovation, Technology Commercialisation, and Policy Advisory.",
+    },
+  ] as ConsultancyArea[],
+  partners:
+    "Open to collaborating with government departments, industry, international donors, universities, development partners, NGOs, and public and private sector organisations.",
+};

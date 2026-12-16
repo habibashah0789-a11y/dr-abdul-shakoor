@@ -100,20 +100,20 @@ export default function HomePage() {
       {/* Impact Metrics Strip with Animated Counters */}
       <section className="border-b border-slate-200 bg-[#0B192C] text-white">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-            {PROFILE.metrics.map((metric, idx) => (
-              <FadeIn key={metric.label} delay={idx * 0.04}>
-                <div className="border-l-2 border-[#C5A059] pl-4">
-                  <div className="font-editorial text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          <StaggerContainer className="grid grid-cols-2 gap-6 md:grid-cols-4" staggerDelay={0.08}>
+            {PROFILE.metrics.map((metric) => (
+              <StaggerItem key={metric.label}>
+                <div className="group border-l-2 border-[#C5A059]/70 px-4 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C5A059] hover:bg-white/[0.04]">
+                  <div className="font-editorial text-3xl font-semibold tracking-tight text-white transition-colors group-hover:text-[#E5C17B] sm:text-4xl">
                     <AnimatedCounter value={metric.value} />
                   </div>
-                  <div className="mt-1 text-xs font-medium uppercase tracking-wider text-slate-400">
+                  <div className="mt-1.5 text-xs font-medium uppercase tracking-wider text-slate-400 transition-colors group-hover:text-slate-200">
                     {metric.label}
                   </div>
                 </div>
-              </FadeIn>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         </div>
       </section>
 
@@ -226,29 +226,35 @@ export default function HomePage() {
           <StaggerContainer className="mt-8 grid gap-6 md:grid-cols-3">
             {featuredProjects.map((project) => (
               <StaggerItem key={project.title}>
-                <div className="flex h-full flex-col justify-between border border-slate-200 bg-[#F8FAFC] p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-md">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="border border-[#0B192C]/20 bg-white px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-[#0B192C]">
-                        {project.status}
-                      </span>
-                      <span className="text-xs font-medium text-slate-500">
-                        {project.period}
-                      </span>
+                <SpotlightCard
+                  tilt
+                  cursorLabel="EXPLORE"
+                  className="flex h-full flex-col justify-between border border-slate-200 bg-[#F8FAFC] p-6 transition-all duration-200 hover:border-slate-300 hover:bg-white hover:shadow-md"
+                >
+                  <div className="flex h-full flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="border border-[#0B192C]/20 bg-white px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-[#0B192C]">
+                          {project.status}
+                        </span>
+                        <span className="text-xs font-medium text-slate-500">
+                          {project.period}
+                        </span>
+                      </div>
+                      <h3 className="font-editorial mt-4 text-lg font-semibold leading-snug text-[#0B192C]">
+                        {project.title}
+                      </h3>
+                      <p className="mt-2 text-xs font-medium text-slate-600">
+                        {project.role} • {project.funder}
+                      </p>
                     </div>
-                    <h3 className="font-editorial mt-4 text-lg font-semibold leading-snug text-[#0B192C]">
-                      {project.title}
-                    </h3>
-                    <p className="mt-2 text-xs font-medium text-slate-600">
-                      {project.role} • {project.funder}
-                    </p>
+                    {project.amount && (
+                      <div className="mt-4 border-t border-slate-200 pt-3 text-xs font-semibold uppercase tracking-wider text-[#9A7B2C]">
+                        Grant: {project.amount}
+                      </div>
+                    )}
                   </div>
-                  {project.amount && (
-                    <div className="mt-4 border-t border-slate-200 pt-3 text-xs font-semibold uppercase tracking-wider text-[#9A7B2C]">
-                      Grant: {project.amount}
-                    </div>
-                  )}
-                </div>
+                </SpotlightCard>
               </StaggerItem>
             ))}
           </StaggerContainer>
@@ -281,7 +287,10 @@ export default function HomePage() {
         <StaggerContainer className="mt-8 space-y-4">
           {featuredPubs.map((pub) => (
             <StaggerItem key={pub.id}>
-              <div className="border border-slate-200 bg-white p-5 transition-all duration-200 hover:border-slate-300 hover:shadow-sm">
+              <div
+                data-cursor="READ PAPER"
+                className="border border-slate-200 bg-white p-5 transition-all duration-200 hover:border-slate-300 hover:shadow-sm"
+              >
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                   <span className="bg-[#0B192C] px-2.5 py-0.5 text-white">
                     {pub.year}
@@ -322,6 +331,7 @@ export default function HomePage() {
             <MagneticButton>
               <Link
                 href="/contact"
+                data-cursor="LET'S CONNECT"
                 className="group inline-flex items-center gap-2 border border-[#C5A059] bg-[#C5A059] px-6 py-3 text-sm font-semibold text-[#0B192C] transition-all duration-200 hover:-translate-y-0.5 hover:border-white hover:bg-white"
               >
                 Contact Dr. Abdul Shakoor

@@ -9,6 +9,7 @@ import {
   useReducedMotion,
   useScroll,
   useSpring,
+  useTransform,
   useMotionValueEvent,
   AnimatePresence,
 } from "framer-motion";
@@ -207,13 +208,17 @@ export function CorporateCursor() {
   const [enabled, setEnabled] = useState(false);
   const [label, setLabel] = useState<string | null>(null);
   const [isInteractive, setIsInteractive] = useState(false);
+  const [isInput, setIsInput] = useState(false);
+  const [isDarkSurface, setIsDarkSurface] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const [rippleKey, setRippleKey] = useState(0);
 
-  // MotionValues avoid React re-renders on every mousemove
-  const cursorX = useMotionValue(-100);
-  const cursorY = useMotionValue(-100);
-  const springX = useSpring(cursorX, { stiffness: 500, damping: 34, mass: 0.4 });
-  const springY = useSpring(cursorY, { stiffness: 500, damping: 34, mass: 0.4 });
+  // Direct MotionValues prevent React re-renders on every pointer movement
+  const rawX = useMotionValue(-100);
+  const rawY = useMotionValue(-100);
+  const ringX = useSpring(rawX, { stiffness: 360, damping: 30, mass: 0.45 });
+  const ringY = useSpring(rawY, { stiffness: 360, damping: 30, mass: 0.45 });
 
   useEffect(() => {
     if (shouldReduceMotion) return;
@@ -223,67 +228,144 @@ export function CorporateCursor() {
     setEnabled(true);
 
     const onMove = (e: MouseEvent) => {
-      cursorX.set(e.clientX);
-      cursorY.set(e.clientY);
+      rawX.set(e.clientX);
+      rawY.set(e.clientY);
       if (!isVisible) setIsVisible(true);
 
       const target = e.target as HTMLElement | null;
+      const onInput = Boolean(target?.closest("input, textarea, select"));
+      setIsInput((prev) => (prev === onInput ? prev : onInput));
+
       const labelEl = target?.closest("[data-cursor]") as HTMLElement | null;
       const nextLabel = labelEl?.getAttribute("data-cursor") ?? null;
       setLabel((prev) => (prev === nextLabel ? prev : nextLabel));
 
       const interactive = Boolean(
-        nextLabel ||
-          target?.closest("a, button, [role='button'], input, select, textarea")
+        nextLabel || target?.closest("a, button, [role='button']")
       );
       setIsInteractive((prev) => (prev === interactive ? prev : interactive));
+
+      const onDark = Boolean(
+        document.documentElement.classList.contains("dark") ||
+          target?.closest(".bg-\\[\\#0B192C\\], footer")
+      );
+      setIsDarkSurface((prev) => (prev === onDark ? prev : onDark));
     };
 
+    const onDown = () => {
+      setIsPressed(true);
+      setRippleKey((k) => k + 1);
+    };
+    const onUp = () => setIsPressed(false);
     const onLeave = () => setIsVisible(false);
     const onEnter = () => setIsVisible(true);
 
     window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("mousedown", onDown, { passive: true });
+    window.addEventListener("mouseup", onUp, { passive: true });
     document.addEventListener("mouseleave", onLeave);
     document.addEventListener("mouseenter", onEnter);
 
     return () => {
       window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mouseup", onUp);
       document.removeEventListener("mouseleave", onLeave);
       document.removeEventListener("mouseenter", onEnter);
     };
-  }, [shouldReduceMotion, cursorX, cursorY, isVisible]);
+  }, [shouldReduceMotion, rawX, rawY, isVisible]);
 
-  if (!enabled || !isVisible) return null;
+  if (!enabled || !isVisible || isInput) return null;
 
-  const size = label ? 54 : isInteractive ? 34 : 18;
+  const ringSize = label ? 74 : isInteractive ? 38 : 22;
 
   return (
-    <motion.div
-      aria-hidden="true"
-      style={{
-        x: springX,
-        y: springY,
-        translateX: "-50%",
-        translateY: "-50%",
-      }}
-      animate={{
-        width: size,
-        height: size,
-        backgroundColor: label
-          ? "rgba(11, 25, 44, 0.9)"
-          : isInteractive
-          ? "rgba(154, 123, 44, 0.08)"
-          : "rgba(154, 123, 44, 0)",
-      }}
-      transition={{ duration: 0.16, ease: "easeOut" }}
-      className="pointer-events-none fixed left-0 top-0 z-[70] flex items-center justify-center rounded-full border border-[#9A7B2C]/70"
-    >
-      {label && (
-        <span className="text-[9px] font-semibold uppercase tracking-widest text-white">
-          {label}
-        </span>
+    <>
+      {/* Subtle Golden Ambient Spotlight */}
+      <motion.div
+        aria-hidden="true"
+        style={{
+          x: ringX,
+          y: ringY,
+          translateX: "-50%",
+          translateY: "-50%",
+        }}
+        className="pointer-events-none fixed left-0 top-0 z-[65] h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(197,160,89,0.06)_0%,transparent_70%)]"
+      />
+
+      {/* Smooth Outer Ring + Contextual Label */}
+      <motion.div
+        aria-hidden="true"
+        style={{
+          x: ringX,
+          y: ringY,
+          translateX: "-50%",
+          translateY: "-50%",
+        }}
+        animate={{
+          width: ringSize,
+          height: ringSize,
+          scale: isPressed ? 0.85 : 1,
+          borderColor: isDarkSurface
+            ? "rgba(197, 160, 89, 0.75)"
+            : "rgba(154, 123, 44, 0.75)",
+          backgroundColor: label
+            ? isDarkSurface
+              ? "rgba(197, 160, 89, 0.92)"
+              : "rgba(11, 25, 44, 0.92)"
+            : isInteractive
+            ? "rgba(154, 123, 44, 0.08)"
+            : "rgba(154, 123, 44, 0)",
+        }}
+        transition={{ duration: 0.16, ease: "easeOut" }}
+        className="pointer-events-none fixed left-0 top-0 z-[70] flex items-center justify-center rounded-full border"
+      >
+        {label && (
+          <span
+            className={`px-1 text-center text-[8px] font-semibold uppercase leading-tight tracking-widest ${
+              isDarkSurface ? "text-[#0B192C]" : "text-white"
+            }`}
+          >
+            {label}
+          </span>
+        )}
+      </motion.div>
+
+      {/* Central Precision Dot */}
+      {!label && (
+        <motion.div
+          aria-hidden="true"
+          style={{
+            x: rawX,
+            y: rawY,
+            translateX: "-50%",
+            translateY: "-50%",
+          }}
+          animate={{ scale: isPressed ? 0.7 : 1 }}
+          className={`pointer-events-none fixed left-0 top-0 z-[71] h-1.5 w-1.5 rounded-full ${
+            isDarkSurface ? "bg-[#C5A059]" : "bg-[#9A7B2C]"
+          }`}
+        />
       )}
-    </motion.div>
+
+      {/* Subtle Click Ripple */}
+      {rippleKey > 0 && (
+        <motion.div
+          key={rippleKey}
+          aria-hidden="true"
+          style={{
+            x: rawX,
+            y: rawY,
+            translateX: "-50%",
+            translateY: "-50%",
+          }}
+          initial={{ width: 14, height: 14, opacity: 0.5 }}
+          animate={{ width: 52, height: 52, opacity: 0 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="pointer-events-none fixed left-0 top-0 z-[69] rounded-full border border-[#C5A059]"
+        />
+      )}
+    </>
   );
 }
 
@@ -291,29 +373,54 @@ export function SpotlightCard({
   children,
   className = "",
   cursorLabel,
+  tilt = false,
 }: {
   children: React.ReactNode;
   className?: string;
   cursorLabel?: string;
+  tilt?: boolean;
 }) {
   const shouldReduceMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const spotX = useMotionValue(50);
   const spotY = useMotionValue(50);
-  const spotlight = useMotionTemplate`radial-gradient(240px circle at ${spotX}% ${spotY}%, rgba(154, 123, 44, 0.07), transparent 70%)`;
+  const normX = useMotionValue(0);
+  const normY = useMotionValue(0);
+  const smoothX = useSpring(normX, { stiffness: 220, damping: 24 });
+  const smoothY = useSpring(normY, { stiffness: 220, damping: 24 });
+  const rotateX = useTransform(smoothY, [-0.5, 0.5], [3, -3]);
+  const rotateY = useTransform(smoothX, [-0.5, 0.5], [-3, 3]);
+  const spotlight = useMotionTemplate`radial-gradient(240px circle at ${spotX}% ${spotY}%, rgba(154, 123, 44, 0.08), transparent 70%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (shouldReduceMotion || !ref.current) return;
     const rect = ref.current.getBoundingClientRect();
     spotX.set(((e.clientX - rect.left) / rect.width) * 100);
     spotY.set(((e.clientY - rect.top) / rect.height) * 100);
+    if (tilt) {
+      normX.set((e.clientX - rect.left) / rect.width - 0.5);
+      normY.set((e.clientY - rect.top) / rect.height - 0.5);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (tilt) {
+      normX.set(0);
+      normY.set(0);
+    }
   };
 
   return (
-    <div
+    <motion.div
       ref={ref}
       onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       data-cursor={cursorLabel}
+      style={
+        tilt && !shouldReduceMotion
+          ? { rotateX, rotateY, transformPerspective: 900 }
+          : undefined
+      }
       className={`relative overflow-hidden ${className}`}
     >
       {!shouldReduceMotion && (
@@ -324,7 +431,7 @@ export function SpotlightCard({
         />
       )}
       <div className="relative z-10 h-full">{children}</div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -383,23 +490,34 @@ export function AnimatedCounter({ value }: { value: string }) {
   useEffect(() => {
     if (shouldReduceMotion || !isInView) return;
 
-    const match = value.match(/^(.*?)(\d+(?:\.\d+)?)(.*)$/);
-    if (!match) return;
+    // Parse all numeric segments so values like "11 / 18" animate both numbers
+    const regex = /\d+(?:\.\d+)?/g;
+    const matches = Array.from(value.matchAll(regex));
+    if (matches.length === 0) return;
 
-    const [, prefix, numStr, suffix] = match;
-    const target = parseFloat(numStr);
-    const hasDecimal = numStr.includes(".");
-    const duration = 800;
+    const duration = 1100;
     const start = performance.now();
 
     let rafId: number;
     const tick = (now: number) => {
       const progress = Math.min((now - start) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      const current = target * eased;
-      setDisplay(
-        `${prefix}${hasDecimal ? current.toFixed(1) : Math.round(current)}${suffix}`
-      );
+
+      let result = "";
+      let lastIndex = 0;
+      for (const m of matches) {
+        const idx = m.index ?? 0;
+        const numStr = m[0];
+        const target = parseFloat(numStr);
+        const hasDecimal = numStr.includes(".");
+        const current = target * eased;
+        result += value.slice(lastIndex, idx);
+        result += hasDecimal ? current.toFixed(1) : Math.round(current).toString();
+        lastIndex = idx + numStr.length;
+      }
+      result += value.slice(lastIndex);
+
+      setDisplay(result);
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       } else {

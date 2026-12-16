@@ -95,7 +95,10 @@ export default function ResearchPage() {
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {FUNDED_PROJECTS.map((proj, idx) => (
               <FadeIn key={proj.title} delay={idx * 0.02}>
-                <div className="flex h-full flex-col justify-between border border-slate-200 bg-white p-6">
+                <div
+                  data-cursor="EXPLORE"
+                  className="flex h-full flex-col justify-between border border-slate-200 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span

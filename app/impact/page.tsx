@@ -1,13 +1,18 @@
 import React from "react";
 import type { Metadata } from "next";
-import { INNOVATION_PILLARS, KEYNOTE_TALKS } from "@/src/data/impact";
+import Link from "next/link";
+import {
+  INNOVATION_PILLARS,
+  KEYNOTE_TALKS,
+  CONSULTANCY_SERVICES,
+} from "@/src/data/impact";
 import {
   FadeIn,
   StaggerContainer,
   StaggerItem,
   AccordionItem,
 } from "@/src/components/MotionPrimitives";
-import { Lightbulb, Mic2 } from "lucide-react";
+import { Lightbulb, Mic2, Briefcase, ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Innovation, IP & Climate",
@@ -59,6 +64,48 @@ export default function ImpactPage() {
             </StaggerItem>
           ))}
         </StaggerContainer>
+
+        {/* Consultancy Services */}
+        <section id="consultancy" className="mt-16">
+          <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3">
+            <Briefcase className="h-5 w-5 text-[#9A7B2C]" />
+            <h2 className="font-editorial text-2xl font-semibold text-[#0B192C] sm:text-3xl">
+              {CONSULTANCY_SERVICES.heading}
+            </h2>
+          </div>
+          <p className="mt-4 max-w-4xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            {CONSULTANCY_SERVICES.intro}
+          </p>
+
+          <StaggerContainer className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {CONSULTANCY_SERVICES.areas.map((area) => (
+              <StaggerItem key={area.title}>
+                <div className="flex h-full flex-col border border-slate-200 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
+                  <h3 className="font-editorial text-lg font-semibold text-[#0B192C]">
+                    {area.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                    {area.description}
+                  </p>
+                </div>
+              </StaggerItem>
+            ))}
+          </StaggerContainer>
+
+          <div className="mt-6 flex flex-col justify-between gap-4 border border-slate-200 bg-white p-6 sm:flex-row sm:items-center">
+            <p className="max-w-3xl text-sm text-slate-600">
+              {CONSULTANCY_SERVICES.partners}
+            </p>
+            <Link
+              href="/contact"
+              data-cursor="LET'S CONNECT"
+              className="group inline-flex shrink-0 items-center gap-2 bg-[#0B192C] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1E293B]"
+            >
+              Consultancy Enquiries
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </Link>
+          </div>
+        </section>
 
         {/* Invited Keynote Talks */}
         <section className="mt-16">

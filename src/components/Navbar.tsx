@@ -38,11 +38,8 @@ export function Navbar() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex items-center gap-3 text-[#0B192C] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B192C]"
+          className="flex items-center text-[#0B192C] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B192C]"
         >
-          <span className="flex h-10 w-10 items-center justify-center border border-[#9A7B2C]/40 bg-[#0B192C] font-editorial text-sm font-semibold tracking-wider text-white">
-            AS
-          </span>
           <div className="leading-tight">
             <span className="font-editorial block text-lg font-semibold tracking-tight text-[#0B192C]">
               Dr. Abdul Shakoor
