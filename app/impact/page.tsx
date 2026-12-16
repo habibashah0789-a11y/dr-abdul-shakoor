@@ -13,6 +13,7 @@ import {
   AccordionItem,
 } from "@/src/components/MotionPrimitives";
 import { Lightbulb, Mic2, Briefcase, ArrowRight } from "lucide-react";
+import { LinkedInAnnouncements } from "@/src/components/LinkedInAnnouncements";
 
 export const metadata: Metadata = {
   title: "Innovation, IP & Climate",
@@ -106,6 +107,9 @@ export default function ImpactPage() {
             </Link>
           </div>
         </section>
+
+        {/* LinkedIn Announcements */}
+        <LinkedInAnnouncements />
 
         {/* Invited Keynote Talks */}
         <section className="mt-16">
