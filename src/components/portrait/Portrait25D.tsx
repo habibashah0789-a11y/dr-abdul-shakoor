@@ -75,7 +75,6 @@ export function Portrait25D({
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      data-cursor="VIEW"
       style={{ perspective: 1000, y: scrollY }}
       className="relative mx-auto w-full max-w-[360px]"
     >

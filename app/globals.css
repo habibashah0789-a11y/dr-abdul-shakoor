@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f8fafc;
   --foreground: #0b192c;
@@ -8,6 +10,16 @@
   --gold: #9a7b2c;
   --muted: #475569;
   --border: #e2e8f0;
+}
+
+.dark {
+  --background: #070f1c;
+  --foreground: #f1f5f9;
+  --navy: #0b192c;
+  --charcoal: #1e293b;
+  --gold: #c5a059;
+  --muted: #94a3b8;
+  --border: #1e293b;
 }
 
 @theme inline {
@@ -29,8 +41,63 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 h1, h2, h3, .font-editorial {
   font-family: var(--font-serif);
+}
+
+/* Consistent corporate dark-mode surface & text adaptation */
+.dark .bg-\[\#F8FAFC\] {
+  background-color: #070f1c;
+}
+
+.dark .bg-white,
+.dark .bg-white\/95 {
+  background-color: #0d1829;
+}
+
+.dark .bg-slate-50,
+.dark .bg-slate-100 {
+  background-color: #132238;
+}
+
+.dark .text-\[\#0B192C\],
+.dark .text-\[\#1E293B\] {
+  color: #f1f5f9;
+}
+
+.dark .text-slate-600,
+.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+
+.dark .text-slate-500,
+.dark .text-slate-400 {
+  color: #94a3b8;
+}
+
+.dark .border-slate-200,
+.dark .border-slate-200\/80,
+.dark .border-slate-300,
+.dark .border-slate-100 {
+  border-color: #1e293b;
+}
+
+.dark .text-\[\#9A7B2C\] {
+  color: #c5a059;
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: #0b192c;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748b;
 }

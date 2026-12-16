@@ -8,6 +8,7 @@ import {
   CorporateCursor,
   BackToTop,
 } from "@/src/components/MotionPrimitives";
+import { ThemeProvider } from "@/src/components/ThemeProvider";
 
 const newsreader = Newsreader({
   variable: "--font-newsreader",
@@ -35,14 +36,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${newsreader.variable} ${inter.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${newsreader.variable} ${inter.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0B192C]">
-        <ScrollProgressBar />
-        <CorporateCursor />
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
-        <BackToTop />
+        <ThemeProvider>
+          <ScrollProgressBar />
+          <CorporateCursor />
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <BackToTop />
+        </ThemeProvider>
       </body>
     </html>
   );

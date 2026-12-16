@@ -21,6 +21,7 @@ const FRAGMENT_SHADER = `
   varying vec2 vUv;
   uniform sampler2D photo;
   uniform vec2 lens;
+  uniform float lensOpacity;
   uniform float aspect;
   uniform float imageAspect;
 
@@ -84,7 +85,7 @@ const FRAGMENT_SHADER = `
     ), 24.0);
     glass += vec3(fresnel * 0.1 + highlight * 0.12);
 
-    gl_FragColor = vec4(mix(base, glass, mask), 1.0);
+    gl_FragColor = vec4(mix(base, glass, mask * lensOpacity), 1.0);
 
     #include <colorspace_fragment>
   }
@@ -157,7 +158,8 @@ export function RefractiveLensPortrait({
 
         const uniforms = {
           photo: { value: texture },
-          lens: { value: new THREE.Vector2(0.5, 0.25) },
+          lens: { value: new THREE.Vector2(0.5, 0.5) },
+          lensOpacity: { value: 0 },
           aspect: { value: 0.8 },
           imageAspect: { value: imgWidth / imgHeight },
         };
@@ -198,6 +200,35 @@ export function RefractiveLensPortrait({
           });
         };
 
+        let animOpacity: { stop: () => void } | null = null;
+
+        const setLensVisibility = (target: number) => {
+          animOpacity?.stop();
+          animOpacity = animate(uniforms.lensOpacity.value, target, {
+            duration: 0.22,
+            ease: "easeOut",
+            onUpdate: (latest) => {
+              uniforms.lensOpacity.value = latest;
+            },
+          });
+        };
+
+        const onPointerEnter = (event: PointerEvent) => {
+          const rect = canvas.getBoundingClientRect();
+          const nx = THREE.MathUtils.clamp(
+            (event.clientX - rect.left) / rect.width,
+            0,
+            1
+          );
+          const ny = THREE.MathUtils.clamp(
+            1 - (event.clientY - rect.top) / rect.height,
+            0,
+            1
+          );
+          uniforms.lens.value.set(nx, ny);
+          setLensVisibility(1);
+        };
+
         const onPointerMove = (event: PointerEvent) => {
           const rect = canvas.getBoundingClientRect();
           const nx = THREE.MathUtils.clamp(
@@ -210,13 +241,17 @@ export function RefractiveLensPortrait({
             0,
             1
           );
+          if (uniforms.lensOpacity.value < 0.05) {
+            setLensVisibility(1);
+          }
           moveLens(nx, ny);
         };
 
         const onPointerLeave = () => {
-          moveLens(0.5, 0.25);
+          setLensVisibility(0);
         };
 
+        canvas.addEventListener("pointerenter", onPointerEnter);
         canvas.addEventListener("pointermove", onPointerMove);
         canvas.addEventListener("pointerleave", onPointerLeave);
 
@@ -229,6 +264,8 @@ export function RefractiveLensPortrait({
         rafId = requestAnimationFrame(renderLoop);
 
         return () => {
+          animOpacity?.stop();
+          canvas.removeEventListener("pointerenter", onPointerEnter);
           canvas.removeEventListener("pointermove", onPointerMove);
           canvas.removeEventListener("pointerleave", onPointerLeave);
         };
@@ -269,7 +306,6 @@ export function RefractiveLensPortrait({
       <div className="relative overflow-hidden border border-slate-200 bg-[#0B192C] shadow-xl">
         <div
           ref={stageRef}
-          data-cursor="VIEW"
           className="relative aspect-[4/5] w-full overflow-hidden bg-[#0B192C]"
         >
           <canvas
