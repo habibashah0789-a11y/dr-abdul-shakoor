@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { label: "Research & Projects", href: "/research" },
   { label: "Publications", href: "/publications" },
   { label: "Innovation, IP & Climate", href: "/impact" },
+  { label: "CV", href: "/cv" },
   { label: "Contact", href: "/contact" },
 ];
 

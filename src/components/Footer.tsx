@@ -50,6 +50,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/cv" className="transition-colors hover:text-white">
+                  Living Academic CV (PDF)
+                </Link>
+              </li>
+              <li>
                 <Link href="/contact" className="transition-colors hover:text-white">
                   Contact & Inquiries
                 </Link>

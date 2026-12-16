@@ -6,10 +6,10 @@ export interface AcademicLink {
 }
 
 export const CV_CONFIG = {
-  available: false, // Set to true after placing the approved PDF at public/cv/Dr-Abdul-Shakoor-CV.pdf
-  filePath: "/cv/Dr-Abdul-Shakoor-CV.pdf",
+  available: true,
+  filePath: "/api/cv/pdf",
   fileName: "Dr-Abdul-Shakoor-CV.pdf",
-  format: "PDF",
+  format: "PDF (Auto-Updated)",
 };
 
 export interface Qualification {
