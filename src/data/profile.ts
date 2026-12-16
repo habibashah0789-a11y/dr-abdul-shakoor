@@ -2,7 +2,15 @@ export interface AcademicLink {
   label: string;
   url: string;
   handle?: string;
+  description?: string;
 }
+
+export const CV_CONFIG = {
+  available: false, // Set to true after placing the approved PDF at public/cv/Dr-Abdul-Shakoor-CV.pdf
+  filePath: "/cv/Dr-Abdul-Shakoor-CV.pdf",
+  fileName: "Dr-Abdul-Shakoor-CV.pdf",
+  format: "PDF",
+};
 
 export interface Qualification {
   degree: string;
@@ -40,24 +48,29 @@ export const PROFILE = {
     {
       label: "Google Scholar",
       url: "https://scholar.google.com/citations?user=OezNoM0AAAAJ&hl=en",
+      description: "Citation metrics, h-index, and publication index",
     },
     {
       label: "ORCID",
       url: "https://orcid.org/0000-0003-2101-077X",
       handle: "0000-0003-2101-077X",
+      description: "Verified persistent researcher identifier",
     },
     {
       label: "Web of Science",
       url: "https://www.webofscience.com/wos/author/record/HLV-9286-2023",
       handle: "HLV-9286-2023",
+      description: "Clarivate Web of Science author record",
     },
     {
       label: "ResearchGate",
       url: "https://www.researchgate.net/profile/Dr-Abdul-Shakoor?ev=prf_overview",
+      description: "Full-text research, projects, and collaborations",
     },
     {
       label: "LinkedIn",
       url: "https://www.linkedin.com/in/dr-abdul-shakoor-pfhea-66309651/",
+      description: "Academic leadership and professional network",
     },
   ] as AcademicLink[],
   metrics: [

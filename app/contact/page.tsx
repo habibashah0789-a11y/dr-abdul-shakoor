@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { PROFILE } from "@/src/data/profile";
+import React, { useRef, useState } from "react";
+import { PROFILE, CV_CONFIG } from "@/src/data/profile";
 import {
   Mail,
   MapPin,
@@ -12,6 +12,10 @@ import {
   Check,
   Loader2,
   Send,
+  Upload,
+  FileText,
+  X,
+  Download,
 } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { AcademicProfileIcon } from "@/src/components/AcademicProfileIcon";
@@ -25,14 +29,29 @@ const INQUIRY_CATEGORIES = [
   "General Inquiry",
 ] as const;
 
+const MAX_FILES = 3;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = [".pdf", ".doc", ".docx"];
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export default function ContactPage() {
   const shouldReduceMotion = useReducedMotion();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState<string>(INQUIRY_CATEGORIES[0]);
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
 
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -48,6 +67,46 @@ export default function ContactPage() {
     }
   };
 
+  const addFiles = (incoming: FileList | null) => {
+    if (!incoming) return;
+    setFileError("");
+
+    const next = [...files];
+    for (const file of Array.from(incoming)) {
+      if (next.length >= MAX_FILES) {
+        setFileError(`Maximum of ${MAX_FILES} attachments allowed.`);
+        break;
+      }
+
+      const lower = file.name.toLowerCase();
+      const validExt = ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
+      if (!validExt) {
+        setFileError(
+          `"${file.name}" is not supported. Only PDF, DOC, and DOCX files are allowed.`
+        );
+        continue;
+      }
+
+      if (file.size > MAX_FILE_SIZE) {
+        setFileError(`"${file.name}" exceeds the 5 MB file size limit.`);
+        continue;
+      }
+
+      const duplicate = next.some(
+        (f) => f.name === file.name && f.size === file.size
+      );
+      if (!duplicate) {
+        next.push(file);
+      }
+    }
+    setFiles(next);
+  };
+
+  const removeFile = (idx: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
+    setFileError("");
+  };
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (status === "sending") return;
@@ -56,17 +115,20 @@ export default function ContactPage() {
     setErrorMessage("");
 
     try {
+      const formData = new FormData();
+      formData.append("name", name);
+      formData.append("email", email);
+      formData.append("subject", subject);
+      formData.append("category", category);
+      formData.append("message", message);
+      formData.append("website", website);
+      for (const file of files) {
+        formData.append("attachments", file);
+      }
+
       const res = await fetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          subject,
-          category,
-          message,
-          website,
-        }),
+        body: formData,
       });
 
       const data = await res.json();
@@ -83,6 +145,7 @@ export default function ContactPage() {
       setEmail("");
       setSubject("");
       setMessage("");
+      setFiles([]);
     } catch {
       setStatus("error");
       setErrorMessage(
@@ -103,14 +166,15 @@ export default function ContactPage() {
               Contact Dr. Abdul Shakoor
             </h1>
             <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-              Send a message directly for research collaborations, postgraduate supervision, speaking invitations, IP training, or institutional consultancy.
+              Send a message directly—with optional research proposals, CVs, or collaboration documents—for research, postgraduate supervision, speaking invitations, or institutional consultancy.
             </p>
           </div>
         </FadeIn>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-12">
-          {/* Left Info */}
+          {/* Left Info, CV Download & Academic Profiles */}
           <div className="space-y-6 lg:col-span-5">
+            {/* Office & Affiliation */}
             <div className="border border-slate-200 bg-white p-6">
               <h2 className="font-editorial text-xl font-semibold text-[#0B192C]">
                 Office &amp; Affiliation
@@ -161,9 +225,37 @@ export default function ContactPage() {
               </div>
             </div>
 
+            {/* Download Academic CV */}
             <div className="border border-slate-200 bg-white p-6">
               <h2 className="font-editorial text-xl font-semibold text-[#0B192C]">
-                Verified Academic Profiles
+                Curriculum Vitae
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                File: {CV_CONFIG.fileName} ({CV_CONFIG.format})
+              </p>
+              {CV_CONFIG.available ? (
+                <a
+                  href={CV_CONFIG.filePath}
+                  download={CV_CONFIG.fileName}
+                  className="group mt-4 inline-flex w-full items-center justify-center gap-2 bg-[#0B192C] px-4 py-2.5 text-sm font-medium text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1E293B]"
+                >
+                  <Download className="h-4 w-4 transition-transform duration-200 group-hover:translate-y-0.5" />
+                  <span>Download Academic CV (PDF)</span>
+                </a>
+              ) : (
+                <div className="mt-4 border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-[#9A7B2C]">
+                  Approved CV PDF pending upload. Place{" "}
+                  <code className="font-mono font-semibold">{CV_CONFIG.fileName}</code>{" "}
+                  in <code className="font-mono">public/cv/</code> and enable{" "}
+                  <code className="font-mono">CV_CONFIG.available</code>.
+                </div>
+              )}
+            </div>
+
+            {/* Academic & Research Profiles */}
+            <div className="border border-slate-200 bg-white p-6">
+              <h2 className="font-editorial text-xl font-semibold text-[#0B192C]">
+                Academic &amp; Research Profiles
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm">
                 {PROFILE.academicLinks.map((link) => (
@@ -172,22 +264,29 @@ export default function ContactPage() {
                       href={link.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group flex items-center justify-between border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 font-medium text-slate-700 transition-colors hover:border-[#0B192C] hover:bg-white hover:text-[#0B192C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B192C]"
+                      className="group flex items-center justify-between border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B192C] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B192C]"
                     >
                       <span className="flex items-center gap-3">
-                        <span className="flex h-7 w-7 items-center justify-center border border-slate-200 bg-white text-[#0B192C] transition-colors group-hover:border-[#9A7B2C]/50 group-hover:text-[#9A7B2C]">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-slate-200 bg-white text-[#0B192C] transition-colors group-hover:border-[#9A7B2C]/50 group-hover:text-[#9A7B2C]">
                           <AcademicProfileIcon label={link.label} className="h-4 w-4" />
                         </span>
-                        <span>
-                          {link.label}
-                          {link.handle && (
-                            <span className="ml-1.5 text-xs text-slate-400">
-                              ({link.handle})
+                        <span className="leading-tight">
+                          <span className="block font-medium text-[#0B192C]">
+                            {link.label}
+                            {link.handle && (
+                              <span className="ml-1.5 text-xs font-normal text-slate-400">
+                                ({link.handle})
+                              </span>
+                            )}
+                          </span>
+                          {link.description && (
+                            <span className="mt-0.5 block text-xs text-slate-500">
+                              {link.description}
                             </span>
                           )}
                         </span>
                       </span>
-                      <ExternalLink className="h-3.5 w-3.5 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#9A7B2C]" />
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#9A7B2C]" />
                     </a>
                   </li>
                 ))}
@@ -195,7 +294,7 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* Right Direct Email Form */}
+          {/* Right Direct Email Form with Attachments */}
           <div className="lg:col-span-7">
             <div className="border border-slate-200 bg-white p-6 sm:p-8">
               <AnimatePresence mode="wait">
@@ -238,7 +337,7 @@ export default function ContactPage() {
                       Send a Direct Message
                     </h2>
 
-                    {/* Honeypot field for spam protection */}
+                    {/* Honeypot field */}
                     <div className="hidden" aria-hidden="true">
                       <label htmlFor="website">Website</label>
                       <input
@@ -362,6 +461,94 @@ export default function ContactPage() {
                         placeholder="Please share details of your inquiry..."
                         className="mt-1.5 w-full border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B192C] transition-colors focus:border-[#0B192C] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0B192C]"
                       />
+                    </div>
+
+                    {/* Drag-and-Drop Document Attachments */}
+                    <div>
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                        Research Document Attachments (Optional)
+                      </span>
+                      <div
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDragging(true);
+                        }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDragging(false);
+                          addFiles(e.dataTransfer.files);
+                        }}
+                        onClick={() => fileInputRef.current?.click()}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            fileInputRef.current?.click();
+                          }
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Upload research documents (PDF, DOC, DOCX, max 3 files, 5 MB each)"
+                        className={`mt-1.5 cursor-pointer border border-dashed p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B192C] ${
+                          isDragging
+                            ? "border-[#9A7B2C] bg-amber-50/40"
+                            : "border-slate-300 bg-[#F8FAFC] hover:border-[#0B192C]"
+                        }`}
+                      >
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          multiple
+                          accept=".pdf,.doc,.docx"
+                          onChange={(e) => {
+                            addFiles(e.target.files);
+                            e.target.value = "";
+                          }}
+                          className="hidden"
+                        />
+                        <Upload className="mx-auto h-5 w-5 text-[#9A7B2C]" />
+                        <p className="mt-2 text-sm font-medium text-[#0B192C]">
+                          Drag &amp; drop files here, or click to browse
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          PDF, DOC, DOCX • Max 3 files • Up to 5 MB per file
+                        </p>
+                      </div>
+
+                      {fileError && (
+                        <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+                          {fileError}
+                        </p>
+                      )}
+
+                      {files.length > 0 && (
+                        <ul className="mt-3 space-y-2">
+                          {files.map((file, idx) => (
+                            <li
+                              key={`${file.name}-${file.size}`}
+                              className="flex items-center justify-between border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs"
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <FileText className="h-4 w-4 shrink-0 text-[#9A7B2C]" />
+                                <span className="truncate font-medium text-[#0B192C]">
+                                  {file.name}
+                                </span>
+                                <span className="shrink-0 text-slate-500">
+                                  ({formatBytes(file.size)})
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => removeFile(idx)}
+                                aria-label={`Remove ${file.name}`}
+                                className="ml-2 p-1 text-slate-400 transition-colors hover:text-red-600"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
 
                     <button

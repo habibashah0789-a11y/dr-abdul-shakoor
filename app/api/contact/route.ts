@@ -10,6 +10,9 @@ const VALID_CATEGORIES = new Set([
   "General Inquiry",
 ]);
 
+const MAX_FILES = 3;
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
 // Simple in-memory IP rate limiter (5 requests per 10 minutes)
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 5;
@@ -38,6 +41,58 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#039;");
 }
 
+function sanitizeFilename(name: string): string {
+  const base = name.split(/[/\\]/).pop() || "document";
+  return base.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+}
+
+/**
+ * Validate actual file magic bytes to prevent spoofed extensions or executables.
+ * Supports: PDF (%PDF-), DOC (OLE2 D0 CF 11 E0), DOCX (ZIP PK\x03\x04).
+ */
+function hasValidDocumentSignature(buf: Buffer, ext: string): boolean {
+  if (buf.length < 8) return false;
+
+  // Reject Windows/Linux executables explicitly
+  if (buf[0] === 0x4d && buf[1] === 0x5a) return false; // MZ
+  if (
+    buf[0] === 0x7f &&
+    buf[1] === 0x45 &&
+    buf[2] === 0x4c &&
+    buf[3] === 0x46
+  ) {
+    return false; // ELF
+  }
+
+  if (ext === ".pdf") {
+    return buf.subarray(0, 5).toString("ascii") === "%PDF-";
+  }
+
+  if (ext === ".doc") {
+    return (
+      buf[0] === 0xd0 &&
+      buf[1] === 0xcf &&
+      buf[2] === 0x11 &&
+      buf[3] === 0xe0 &&
+      buf[4] === 0xa1 &&
+      buf[5] === 0xb1 &&
+      buf[6] === 0x1a &&
+      buf[7] === 0xe1
+    );
+  }
+
+  if (ext === ".docx") {
+    return (
+      buf[0] === 0x50 &&
+      buf[1] === 0x4b &&
+      buf[2] === 0x03 &&
+      buf[3] === 0x04
+    );
+  }
+
+  return false;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ip =
@@ -46,20 +101,23 @@ export async function POST(request: NextRequest) {
 
     if (isRateLimited(ip)) {
       return NextResponse.json(
-        { error: "Too many requests. Please wait a few minutes before trying again." },
+        {
+          error:
+            "Too many requests. Please wait a few minutes before trying again.",
+        },
         { status: 429 }
       );
     }
 
-    const body = await request.json();
-    const name = typeof body.name === "string" ? body.name.trim() : "";
-    const email = typeof body.email === "string" ? body.email.trim() : "";
-    const subject = typeof body.subject === "string" ? body.subject.trim() : "";
-    const category = typeof body.category === "string" ? body.category.trim() : "";
-    const message = typeof body.message === "string" ? body.message.trim() : "";
-    const honeypot = typeof body.website === "string" ? body.website.trim() : "";
+    const formData = await request.formData();
+    const name = String(formData.get("name") ?? "").trim();
+    const email = String(formData.get("email") ?? "").trim();
+    const subject = String(formData.get("subject") ?? "").trim();
+    const category = String(formData.get("category") ?? "").trim();
+    const message = String(formData.get("message") ?? "").trim();
+    const honeypot = String(formData.get("website") ?? "").trim();
 
-    // Honeypot spam check: silently succeed without sending
+    // Honeypot spam check
     if (honeypot) {
       return NextResponse.json({ ok: true }, { status: 200 });
     }
@@ -100,6 +158,62 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const rawFiles = formData
+      .getAll("attachments")
+      .filter((item): item is File => item instanceof File && item.size > 0);
+
+    if (rawFiles.length > MAX_FILES) {
+      return NextResponse.json(
+        { error: `Maximum of ${MAX_FILES} attachments allowed per message.` },
+        { status: 400 }
+      );
+    }
+
+    const attachments: { filename: string; content: Buffer }[] = [];
+    for (const file of rawFiles) {
+      if (file.size > MAX_FILE_SIZE) {
+        return NextResponse.json(
+          {
+            error: `File "${sanitizeFilename(file.name)}" exceeds the 5 MB limit.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      const lower = file.name.toLowerCase();
+      const ext = lower.endsWith(".pdf")
+        ? ".pdf"
+        : lower.endsWith(".docx")
+        ? ".docx"
+        : lower.endsWith(".doc")
+        ? ".doc"
+        : "";
+
+      if (!ext) {
+        return NextResponse.json(
+          {
+            error: `Unsupported file type for "${sanitizeFilename(file.name)}". Only PDF, DOC, and DOCX are allowed.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      const buffer = Buffer.from(await file.arrayBuffer());
+      if (!hasValidDocumentSignature(buffer, ext)) {
+        return NextResponse.json(
+          {
+            error: `File "${sanitizeFilename(file.name)}" failed content signature verification.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      attachments.push({
+        filename: sanitizeFilename(file.name),
+        content: buffer,
+      });
+    }
+
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey || apiKey === "re_your_api_key_here") {
       return NextResponse.json(
@@ -121,6 +235,7 @@ export async function POST(request: NextRequest) {
       to: [PROFILE.officialEmail],
       replyTo: email,
       subject: `[${category}] ${subject}`,
+      attachments: attachments.length > 0 ? attachments : undefined,
       text: [
         `New inquiry from Dr. Abdul Shakoor's Academic Portfolio`,
         ``,
@@ -128,6 +243,9 @@ export async function POST(request: NextRequest) {
         `Email: ${email}`,
         `Category: ${category}`,
         `Subject: ${subject}`,
+        attachments.length > 0
+          ? `Attachments: ${attachments.map((a) => a.filename).join(", ")}`
+          : `Attachments: None`,
         ``,
         `Message:`,
         message,
@@ -141,6 +259,11 @@ export async function POST(request: NextRequest) {
           <p style="margin: 6px 0;"><strong>Email:</strong> ${escapeHtml(email)}</p>
           <p style="margin: 6px 0;"><strong>Category:</strong> ${escapeHtml(category)}</p>
           <p style="margin: 6px 0;"><strong>Subject:</strong> ${escapeHtml(subject)}</p>
+          <p style="margin: 6px 0;"><strong>Attachments:</strong> ${
+            attachments.length > 0
+              ? escapeHtml(attachments.map((a) => a.filename).join(", "))
+              : "None"
+          }</p>
           <div style="margin-top: 16px; padding: 16px; background: #F8FAFC; border-left: 3px solid #9A7B2C; white-space: pre-wrap;">${escapeHtml(message)}</div>
         </div>
       `,
