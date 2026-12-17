@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { PROFILE } from "@/src/data/profile";
 
 const VALID_CATEGORIES = new Set([
@@ -214,64 +214,74 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey || apiKey === "re_your_api_key_here") {
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPassword = process.env.SMTP_PASSWORD;
+    if (!smtpUser || !smtpPassword) {
       return NextResponse.json(
         {
           error:
-            "Email delivery is not configured yet (missing RESEND_API_KEY). Please configure .env.local or email shakoor@uetpeshawar.edu.pk directly.",
+            "Email delivery is not configured yet. Please configure the email and password environment variables or email shakoor@uetpeshawar.edu.pk directly.",
         },
         { status: 503 }
       );
     }
 
-    const resend = new Resend(apiKey);
-    const fromAddress =
-      process.env.CONTACT_FROM_EMAIL ||
-      "Portfolio Contact <onboarding@resend.dev>";
-
-    const { error } = await resend.emails.send({
-      from: fromAddress,
-      to: [PROFILE.officialEmail],
-      replyTo: email,
-      subject: `[${category}] ${subject}`,
-      attachments: attachments.length > 0 ? attachments : undefined,
-      text: [
-        `New inquiry from Dr. Abdul Shakoor's Academic Portfolio`,
-        ``,
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Category: ${category}`,
-        `Subject: ${subject}`,
-        attachments.length > 0
-          ? `Attachments: ${attachments.map((a) => a.filename).join(", ")}`
-          : `Attachments: None`,
-        ``,
-        `Message:`,
-        message,
-      ].join("\n"),
-      html: `
-        <div style="font-family: Arial, sans-serif; color: #0B192C; max-width: 600px; margin: 0 auto; border: 1px solid #E2E8F0; padding: 24px;">
-          <h2 style="margin: 0 0 16px; color: #0B192C; border-bottom: 2px solid #9A7B2C; padding-bottom: 8px;">
-            New Portfolio Inquiry
-          </h2>
-          <p style="margin: 6px 0;"><strong>Name:</strong> ${escapeHtml(name)}</p>
-          <p style="margin: 6px 0;"><strong>Email:</strong> ${escapeHtml(email)}</p>
-          <p style="margin: 6px 0;"><strong>Category:</strong> ${escapeHtml(category)}</p>
-          <p style="margin: 6px 0;"><strong>Subject:</strong> ${escapeHtml(subject)}</p>
-          <p style="margin: 6px 0;"><strong>Attachments:</strong> ${
-            attachments.length > 0
-              ? escapeHtml(attachments.map((a) => a.filename).join(", "))
-              : "None"
-          }</p>
-          <div style="margin-top: 16px; padding: 16px; background: #F8FAFC; border-left: 3px solid #9A7B2C; white-space: pre-wrap;">${escapeHtml(message)}</div>
-        </div>
-      `,
+    const transporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 587,
+      secure: false,
+      auth: {
+        user: smtpUser,
+        pass: smtpPassword,
+      },
     });
 
-    if (error) {
+    try {
+      await transporter.sendMail({
+        from: { name: PROFILE.name, address: smtpUser },
+        to: smtpUser,
+        replyTo: email,
+        subject: `[${category}] ${subject}`,
+        attachments: attachments.map(({ filename, content }) => ({
+          filename,
+          content,
+        })),
+        text: [
+          `New inquiry from Dr. Abdul Shakoor's Academic Portfolio`,
+          ``,
+          `Name: ${name}`,
+          `Email: ${email}`,
+          `Category: ${category}`,
+          `Subject: ${subject}`,
+          attachments.length > 0
+            ? `Attachments: ${attachments.map((a) => a.filename).join(", ")}`
+            : `Attachments: None`,
+          ``,
+          `Message:`,
+          message,
+        ].join("\n"),
+        html: `
+          <div style="font-family: Arial, sans-serif; color: #0B192C; max-width: 600px; margin: 0 auto; border: 1px solid #E2E8F0; padding: 24px;">
+            <h2 style="margin: 0 0 16px; color: #0B192C; border-bottom: 2px solid #9A7B2C; padding-bottom: 8px;">
+              New Portfolio Inquiry
+            </h2>
+            <p style="margin: 6px 0;"><strong>Name:</strong> ${escapeHtml(name)}</p>
+            <p style="margin: 6px 0;"><strong>Email:</strong> ${escapeHtml(email)}</p>
+            <p style="margin: 6px 0;"><strong>Category:</strong> ${escapeHtml(category)}</p>
+            <p style="margin: 6px 0;"><strong>Subject:</strong> ${escapeHtml(subject)}</p>
+            <p style="margin: 6px 0;"><strong>Attachments:</strong> ${
+              attachments.length > 0
+                ? escapeHtml(attachments.map((a) => a.filename).join(", "))
+                : "None"
+            }</p>
+            <div style="margin-top: 16px; padding: 16px; background: #F8FAFC; border-left: 3px solid #9A7B2C; white-space: pre-wrap;">${escapeHtml(message)}</div>
+          </div>
+        `,
+      });
+    } catch (error) {
+      console.error("Contact email delivery failed:", error);
       return NextResponse.json(
-        { error: error.message || "Failed to send email via Resend." },
+        { error: "Unable to send your message right now. Please try again later." },
         { status: 502 }
       );
     }
