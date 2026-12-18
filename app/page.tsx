@@ -15,6 +15,7 @@ import {
 } from "@/src/components/MotionPrimitives";
 import { InteractivePortrait } from "@/src/components/InteractivePortrait";
 import { LatestUpdatesSection } from "@/src/components/LatestUpdatesSection";
+import { UnifiedAcademicIdentityHub } from "@/src/components/UnifiedAcademicIdentityHub";
 
 export default function HomePage() {
   const featuredProjects = FUNDED_PROJECTS.slice(0, 3);
@@ -342,6 +343,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Unified Academic Identity Hub */}
+      <UnifiedAcademicIdentityHub />
 
       {/* Latest News & Updates */}
       <LatestUpdatesSection />

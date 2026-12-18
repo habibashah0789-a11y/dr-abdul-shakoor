@@ -1,5 +1,5 @@
 import React from "react";
-import { GraduationCap, Globe, FlaskConical, ExternalLink } from "lucide-react";
+import { GraduationCap, Globe, Landmark, ExternalLink } from "lucide-react";
 
 export function AcademicProfileIcon({
   label,
@@ -23,7 +23,16 @@ export function AcademicProfileIcon({
     case "Web of Science":
       return <Globe className={className} aria-hidden="true" />;
     case "ResearchGate":
-      return <FlaskConical className={className} aria-hidden="true" />;
+      return (
+        <span
+          aria-hidden="true"
+          className={`inline-flex items-center justify-center rounded-sm bg-[#00CCBB] text-[10px] font-bold leading-none text-[#0B192C] ${className}`}
+        >
+          RG
+        </span>
+      );
+    case "UET Peshawar":
+      return <Landmark className={className} aria-hidden="true" />;
     case "LinkedIn":
       return (
         <svg
