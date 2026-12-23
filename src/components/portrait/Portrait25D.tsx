@@ -40,10 +40,7 @@ export function Portrait25D({
   const rotateX = useTransform(smoothY, [-0.5, 0.5], [maxTilt, -maxTilt]);
   const rotateY = useTransform(smoothX, [-0.5, 0.5], [-maxTilt, maxTilt]);
 
-  const bgShift = 8 * intensity;
   const fgShift = 10 * intensity;
-  const bgX = useTransform(smoothX, [-0.5, 0.5], [-bgShift, bgShift]);
-  const bgY = useTransform(smoothY, [-0.5, 0.5], [-bgShift, bgShift]);
   const fgX = useTransform(smoothX, [-0.5, 0.5], [fgShift, -fgShift]);
   const fgY = useTransform(smoothY, [-0.5, 0.5], [fgShift, -fgShift]);
 
@@ -78,12 +75,6 @@ export function Portrait25D({
       style={{ perspective: 1000, y: scrollY }}
       className="relative mx-auto w-full max-w-[360px]"
     >
-      <motion.div
-        aria-hidden="true"
-        style={{ x: bgX, y: bgY }}
-        className="absolute -bottom-3 -right-3 inset-0 border border-[#9A7B2C]/40 bg-[#0B192C]"
-      />
-
       <motion.div
         style={{
           rotateX,

@@ -298,11 +298,6 @@ export function RefractiveLensPortrait({
 
   return (
     <div className="relative mx-auto w-full max-w-[360px]">
-      <div
-        aria-hidden="true"
-        className="absolute -bottom-3 -right-3 inset-0 border border-[#9A7B2C]/40 bg-[#0B192C]"
-      />
-
       <div className="relative overflow-hidden border border-slate-200 bg-[#0B192C] shadow-xl">
         <div
           ref={stageRef}

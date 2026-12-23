@@ -13,10 +13,6 @@ export function PortraitFallback({
 }) {
   return (
     <div className="relative mx-auto w-full max-w-[360px]">
-      <div
-        aria-hidden="true"
-        className="absolute -bottom-3 -right-3 inset-0 border border-[#9A7B2C]/40 bg-[#0B192C]"
-      />
       <div className="relative overflow-hidden border border-slate-200 bg-[#0B192C] shadow-xl">
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-slate-900">
           <Image
