@@ -9,15 +9,20 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "@types/three": "^0.187.0",
+    "drizzle-orm": "^0.45.4",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.93.0",
     "next": "16.5.1",
     "nodemailer": "^10.6.7",
     "pdf-lib": "^1.17.1",
+    "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -26,10 +31,12 @@
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }
